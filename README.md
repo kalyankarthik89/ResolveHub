@@ -1,7 +1,17 @@
 
 <div align="center">
 
-<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:0F172A,50:1D4ED8,100:0EA5E9&height=220&section=header&text=ResolveHub&fontSize=58&fontColor=FFFFFF&animation=fadeIn&fontAlignY=35&desc=IT%20Service%20Desk%20%26%20Incident%20Management%20System&descAlignY=58&descSize=16" alt="ResolveHub Banner" />
+
+<h1 align="center">🛡️ ResolveHub</h1>
+
+<h3 align="center">
+IT Service Desk & Incident Management System
+</h3>
+
+<p align="center">
+Full-Stack Engineering • Secure Workflows • Operational Analytics
+</p>
+
 
 ### Full-Stack Engineering · Secure Workflows · Operational Analytics
 
