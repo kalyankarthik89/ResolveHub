@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 import { SLA_HOURS_BY_PRIORITY } from '../constants/incident.constants.js';
 import { hashPassword } from '../security/crypto.js';
 import { closeDb, initDatabase } from './index.js';
+import { KB_ARTICLES } from './kbSeedData.js';
 
 const LEGACY_PASSWORD_PLACEHOLDER = 'PHASE3_AUTH_NOT_CONFIGURED';
 
@@ -728,14 +729,109 @@ export async function seedDemoData(
   return run();
 }
 
+/**
+ * Deterministically and idempotently upserts Microsoft 365 Knowledge Base articles.
+ * Never deletes or resets existing users, incidents, comments, audit logs, or sessions.
+ */
+export function seedKnowledgeBase(db) {
+  const run = db.transaction(() => {
+    const upsertArticle = db.prepare(`
+      INSERT INTO kb_articles (
+        article_code,
+        platform,
+        title,
+        problem_description,
+        confirmed_facts_json,
+        symptoms_json,
+        possible_causes_json,
+        diagnostic_questions_json,
+        prerequisites_json,
+        troubleshooting_steps_json,
+        expected_outcome,
+        resolution_verification,
+        escalation_conditions_json,
+        support_level,
+        required_permissions,
+        applicable_clients_json,
+        official_references_json,
+        last_reviewed_at,
+        verification_status,
+        internal_procedures_json,
+        internal_escalation_note,
+        requester_visible,
+        updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+      ON CONFLICT(article_code) DO UPDATE SET
+        platform = excluded.platform,
+        title = excluded.title,
+        problem_description = excluded.problem_description,
+        confirmed_facts_json = excluded.confirmed_facts_json,
+        symptoms_json = excluded.symptoms_json,
+        possible_causes_json = excluded.possible_causes_json,
+        diagnostic_questions_json = excluded.diagnostic_questions_json,
+        prerequisites_json = excluded.prerequisites_json,
+        troubleshooting_steps_json = excluded.troubleshooting_steps_json,
+        expected_outcome = excluded.expected_outcome,
+        resolution_verification = excluded.resolution_verification,
+        escalation_conditions_json = excluded.escalation_conditions_json,
+        support_level = excluded.support_level,
+        required_permissions = excluded.required_permissions,
+        applicable_clients_json = excluded.applicable_clients_json,
+        official_references_json = excluded.official_references_json,
+        last_reviewed_at = excluded.last_reviewed_at,
+        verification_status = excluded.verification_status,
+        internal_procedures_json = excluded.internal_procedures_json,
+        internal_escalation_note = excluded.internal_escalation_note,
+        requester_visible = excluded.requester_visible,
+        updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+    `);
+
+    for (const article of KB_ARTICLES) {
+      upsertArticle.run(
+        article.articleCode,
+        article.platform,
+        article.title,
+        article.problemDescription,
+        JSON.stringify(article.confirmedFacts || []),
+        JSON.stringify(article.symptoms || []),
+        JSON.stringify(article.possibleCauses || []),
+        JSON.stringify(article.diagnosticQuestions || []),
+        JSON.stringify(article.prerequisites || []),
+        JSON.stringify(article.troubleshootingSteps || []),
+        article.expectedOutcome,
+        article.resolutionVerification,
+        JSON.stringify(article.escalationConditions || []),
+        article.supportLevel,
+        article.requiredPermissions,
+        JSON.stringify(article.applicableClients || []),
+        JSON.stringify(article.officialReferences || []),
+        article.lastReviewedAt,
+        article.verificationStatus,
+        JSON.stringify(article.internalProcedures || []),
+        article.internalEscalationNote || null,
+        article.requesterVisible === 0 ? 0 : 1
+      );
+    }
+
+    const totalRow = db.prepare('SELECT COUNT(*) AS total FROM kb_articles').get();
+    return {
+      upsertedArticles: KB_ARTICLES.length,
+      totalKbArticles: totalRow?.total ?? 0,
+    };
+  });
+
+  return run();
+}
+
 const isMainModule =
   process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 
 if (isMainModule) {
   const db = initDatabase();
+  const kbSummary = seedKnowledgeBase(db);
   seedDemoData(db)
     .then((summary) => {
-      console.log('ResolveHub demo seed completed:', summary);
+      console.log('ResolveHub demo seed completed:', { ...summary, ...kbSummary });
       closeDb();
     })
     .catch((err) => {

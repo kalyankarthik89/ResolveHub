@@ -93,3 +93,45 @@ CREATE INDEX IF NOT EXISTS idx_comments_incident_id ON incident_comments(inciden
 CREATE INDEX IF NOT EXISTS idx_audit_logs_incident_id ON incident_audit_logs(incident_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+
+CREATE TABLE IF NOT EXISTS kb_articles (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  article_code TEXT NOT NULL UNIQUE,
+  platform TEXT NOT NULL CHECK (
+    platform IN (
+      'Microsoft Teams',
+      'SharePoint',
+      'Microsoft Outlook',
+      'Microsoft OneDrive',
+      'Microsoft 365 & Entra ID'
+    )
+  ),
+  title TEXT NOT NULL,
+  problem_description TEXT NOT NULL,
+  confirmed_facts_json TEXT NOT NULL,
+  symptoms_json TEXT NOT NULL,
+  possible_causes_json TEXT NOT NULL,
+  diagnostic_questions_json TEXT NOT NULL,
+  prerequisites_json TEXT NOT NULL,
+  troubleshooting_steps_json TEXT NOT NULL,
+  expected_outcome TEXT NOT NULL,
+  resolution_verification TEXT NOT NULL,
+  escalation_conditions_json TEXT NOT NULL,
+  support_level TEXT NOT NULL CHECK (support_level IN ('Self-Service', 'L1', 'L2')),
+  required_permissions TEXT NOT NULL,
+  applicable_clients_json TEXT NOT NULL,
+  official_references_json TEXT NOT NULL,
+  last_reviewed_at TEXT NOT NULL,
+  verification_status TEXT NOT NULL CHECK (
+    verification_status IN ('documentation-based', 'locally-tested', 'simulated')
+  ),
+  internal_procedures_json TEXT NOT NULL DEFAULT '[]',
+  internal_escalation_note TEXT,
+  requester_visible INTEGER NOT NULL DEFAULT 1 CHECK (requester_visible IN (0, 1)),
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_kb_articles_platform ON kb_articles(platform);
+CREATE INDEX IF NOT EXISTS idx_kb_articles_support_level ON kb_articles(support_level);
+CREATE INDEX IF NOT EXISTS idx_kb_articles_requester_visible ON kb_articles(requester_visible);

@@ -1,13 +1,14 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createDatabase } from '../src/db/index.js';
-import { seedDemoData } from '../src/db/seed.js';
+import { seedDemoData, seedKnowledgeBase } from '../src/db/seed.js';
 
 export const TEST_DEMO_PASSWORD = 'TestSuite#Password2026';
 
 export async function createSeededTestEnv({ loginRateLimitOptions } = {}) {
   const db = createDatabase(':memory:');
   await seedDemoData(db, { demoPassword: TEST_DEMO_PASSWORD });
+  seedKnowledgeBase(db);
   const app = createApp({ db, loginRateLimitOptions });
   return { db, app };
 }

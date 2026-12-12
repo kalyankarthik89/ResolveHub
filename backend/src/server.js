@@ -1,10 +1,11 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { closeDb, initDatabase } from './db/index.js';
-import { seedDemoData } from './db/seed.js';
+import { seedDemoData, seedKnowledgeBase } from './db/seed.js';
 
 async function bootstrap() {
   const db = initDatabase();
+  seedKnowledgeBase(db);
 
   if (env.enableDemoSeed && env.demoSeedPassword) {
     const seedSummary = await seedDemoData(db);

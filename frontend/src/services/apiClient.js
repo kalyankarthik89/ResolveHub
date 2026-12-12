@@ -211,3 +211,11 @@ export async function fetchAnalyticsSla(params = {}, signal) {
 export async function fetchAnalyticsTeamWorkload(params = {}, signal) {
   return apiRequest(`/api/analytics/team-workload${buildQuerySuffix(params)}`, { signal });
 }
+
+export async function fetchKbArticles(params = {}, signal) {
+  return apiRequest(`/api/kb/articles${buildQuerySuffix(params)}`, { signal });
+}
+
+export async function fetchKbArticleById(idOrCode, signal) {
+  return apiRequest(`/api/kb/articles/${encodeURIComponent(idOrCode)}`, { signal });
+}
