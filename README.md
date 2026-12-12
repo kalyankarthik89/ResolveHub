@@ -70,7 +70,19 @@ The local demo includes 12 simulated incidents and 16 documentation-based runboo
 
 For an interview walkthrough, sign in as Devon Brooks or an administrator and search Incidents for **SIM-1001**. Compare the desktop sign-in loop with the working web client in **Triage**. Under **Runbooks & Checklist**, link **KB-M365-001**, start its checklist and record a finding. Use **Escalation** to document the simulated L2 handoff. Under **Resolution**, record the repeat sign-in check and user confirmation. The staff dashboard summarizes runbook usage, completed steps and escalated incidents for the selected date range.
 
-[Phase 2 recovery, verification and limitations](M365_PHASE2_REPORT.md)
+Administrators manage the full queue. Agents troubleshoot assigned tickets and can claim unassigned work. Requesters can see their own tickets and requester-visible runbooks. Internal triage and diagnostic findings stay in staff views.
+
+**Verified locally:** 35 backend and 14 frontend tests passed. QA checked all 12 scenario-to-runbook associations and exercised a simulated resolution on one ticket per platform. The browser walkthrough covered the Teams case, from triage and checklist persistence through escalation and resolution. These hands-on tasks exercised the React, Express and SQLite application. Microsoft 365 procedures are documentation-based and all tenant-side outcomes are simulated.
+
+| Knowledge Base search | Incident triage |
+| --- | --- |
+| ![Teams runbook search results](docs/screenshots/m365-knowledge-base.jpg) | ![Structured triage for the simulated Teams incident](docs/screenshots/m365-triage.jpg) |
+| Persistent diagnostic checklist | Recorded L2 handoff |
+| ![Saved checklist finding](docs/screenshots/m365-checklist.jpg) | ![Simulated escalation handoff](docs/screenshots/m365-escalation.jpg) |
+
+![Local support dashboard after linking a runbook, completing a step and recording a handoff](docs/screenshots/m365-analytics.jpg)
+
+[Interview guide](docs/M365_INTERVIEW_GUIDE.md) · [Release QA and limitations](M365_RELEASE_REPORT.md) · [Phase 2 recovery](M365_PHASE2_REPORT.md)
 
 ## Problem Statement
 
@@ -252,7 +264,9 @@ cd ResolveHub
 ### 2. Install Dependencies
 
 ```bash
-npm run install:all
+npm ci
+npm --prefix backend ci
+npm --prefix frontend ci
 ```
 
 This installs the project dependencies required by the frontend and backend.

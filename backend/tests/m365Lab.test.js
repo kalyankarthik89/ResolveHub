@@ -51,7 +51,9 @@ it('takes a simulated Teams incident from triage to verified resolution', async 
       finalOutcome: 'resolved', markIncidentResolved: true,
     }).expect(200);
     const detail = await agent.get(path).expect(200);
-    expect(detail.body.data.status).toBe('resolved');
+    expect(detail.body.data).toMatchObject({
+      status: 'resolved', isSimulated: true, m365Platform: 'Microsoft Teams', scenarioRef: 'SCN-M365-001',
+    });
     expect(detail.body.data.auditLogs.map(log => log.action)).toEqual(expect.arrayContaining([
       'triage_updated', 'kb_linked', 'diagnostic_step_updated', 'escalated', 'resolution_verified',
     ]));

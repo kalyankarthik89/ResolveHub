@@ -230,6 +230,9 @@ export function findIncidentById(db, id, { includeArchived = false } = {}) {
         }
       : null,
     isDemo: Boolean(row.isDemo),
+    isSimulated: Boolean(row.isSimulated),
+    m365Platform: row.m365Platform || null,
+    scenarioRef: row.scenarioRef || null,
     slaDueAt: row.slaDueAt,
     resolvedAt: row.resolvedAt,
     closedAt: row.closedAt,

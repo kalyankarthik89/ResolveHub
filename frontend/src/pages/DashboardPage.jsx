@@ -112,7 +112,7 @@ export function DashboardPage() {
               ? 'Personal service desk overview showing only incidents submitted by your account.'
               : 'Live operational metrics computed directly from SQLite incident and SLA records.'}
             {metrics
-              ? ` Dataset: ${metrics.demoRecordCount} demo seed + ${metrics.liveRecordCount} live user records (demonstration environment).`
+              ? ` This date range includes ${metrics.totalActive} local incident records.`
               : ''}
           </p>
         </div>
