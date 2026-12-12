@@ -10,10 +10,16 @@ import {
 } from '../../constants/incidentOptions';
 import { useDialogAccessibility } from '../../hooks/useDialogAccessibility';
 import { StatusBadge } from '../ui/StatusBadge';
+import { IncidentEscalationPanel } from './IncidentEscalationPanel';
+import './IncidentM365Workspace.css';
+import { IncidentResolutionPanel } from './IncidentResolutionPanel';
+import { IncidentRunbooksPanel } from './IncidentRunbooksPanel';
+import { IncidentTriagePanel } from './IncidentTriagePanel';
 
 export function IncidentDetailDrawer({
   incident,
   canEdit = false,
+  canTroubleshoot = false,
   canArchive = false,
   canPostInternal = false,
   isOpen,
@@ -23,6 +29,8 @@ export function IncidentDetailDrawer({
   onEdit,
   onArchive,
   onAddComment,
+  onIncidentChanged,
+  onToast,
 }) {
   const [activeTab, setActiveTab] = useState('comments');
   const [commentBody, setCommentBody] = useState('');
@@ -38,6 +46,7 @@ export function IncidentDetailDrawer({
   }, [isOpen, incident?.id]);
 
   const drawerRef = useDialogAccessibility(isOpen, onClose);
+  const isStaff = canPostInternal;
 
   if (!isOpen) return null;
 
@@ -69,7 +78,7 @@ export function IncidentDetailDrawer({
       <aside
         ref={drawerRef}
         tabIndex={-1}
-        className="drawer-panel"
+        className="drawer-panel drawer-panel--wide"
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-incident-title"
@@ -82,9 +91,24 @@ export function IncidentDetailDrawer({
                 <span style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: 'var(--color-navy-700)' }}>
                   {incident.ticketNumber}
                 </span>
-                <span className={`origin-tag ${incident.isDemo ? 'origin-tag--demo' : 'origin-tag--live'}`}>
-                  {incident.isDemo ? 'Demo Seed' : 'Live Record'}
+                <span
+                  className={`origin-tag ${
+                    incident.isSimulated
+                      ? 'origin-tag--simulated'
+                      : incident.isDemo
+                      ? 'origin-tag--demo'
+                      : 'origin-tag--live'
+                  }`}
+                >
+                  {incident.isSimulated
+                    ? 'Simulated Scenario'
+                    : incident.isDemo
+                    ? 'Demo Seed'
+                    : 'Local Record'}
                 </span>
+                {incident.m365Platform && (
+                  <StatusBadge variant="info">{incident.m365Platform}</StatusBadge>
+                )}
               </div>
             )}
             <h2 id="drawer-incident-title" className="modal-title">
@@ -191,7 +215,7 @@ export function IncidentDetailDrawer({
                 )}
               </div>
 
-              <div className="tabs-bar" role="tablist" aria-label="Incident activity tabs">
+              <div className="tabs-bar tabs-bar--wrap" role="tablist" aria-label="Incident activity tabs">
                 <button
                   type="button"
                   role="tab"
@@ -204,6 +228,46 @@ export function IncidentDetailDrawer({
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={activeTab === 'runbooks'}
+                  className={`tab-btn ${activeTab === 'runbooks' ? 'tab-btn--active' : ''}`}
+                  onClick={() => setActiveTab('runbooks')}
+                >
+                  {isStaff ? 'Runbooks & Checklist' : 'Linked Runbooks'}
+                </button>
+                {isStaff && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'triage'}
+                    className={`tab-btn ${activeTab === 'triage' ? 'tab-btn--active' : ''}`}
+                    onClick={() => setActiveTab('triage')}
+                  >
+                    Triage
+                  </button>
+                )}
+                {isStaff && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'escalation'}
+                    className={`tab-btn ${activeTab === 'escalation' ? 'tab-btn--active' : ''}`}
+                    onClick={() => setActiveTab('escalation')}
+                  >
+                    Escalation
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'resolution'}
+                  className={`tab-btn ${activeTab === 'resolution' ? 'tab-btn--active' : ''}`}
+                  onClick={() => setActiveTab('resolution')}
+                >
+                  Resolution
+                </button>
+                <button
+                  type="button"
+                  role="tab"
                   aria-selected={activeTab === 'audit'}
                   className={`tab-btn ${activeTab === 'audit' ? 'tab-btn--active' : ''}`}
                   onClick={() => setActiveTab('audit')}
@@ -212,7 +276,7 @@ export function IncidentDetailDrawer({
                 </button>
               </div>
 
-              {activeTab === 'comments' ? (
+              {activeTab === 'comments' && (
                 <div className="page-stack">
                   <div className="comment-list">
                     {incident.comments?.length === 0 ? (
@@ -297,7 +361,47 @@ export function IncidentDetailDrawer({
                     </div>
                   </form>
                 </div>
-              ) : (
+              )}
+
+              {activeTab === 'runbooks' && (
+                <IncidentRunbooksPanel
+                  incident={incident}
+                  canEdit={canTroubleshoot}
+                  isStaff={isStaff}
+                  onIncidentChanged={onIncidentChanged}
+                  onToast={onToast}
+                />
+              )}
+
+              {activeTab === 'triage' && isStaff && (
+                <IncidentTriagePanel
+                  incident={incident}
+                  canEdit={canTroubleshoot}
+                  onIncidentChanged={onIncidentChanged}
+                  onToast={onToast}
+                />
+              )}
+
+              {activeTab === 'escalation' && isStaff && (
+                <IncidentEscalationPanel
+                  incident={incident}
+                  canEdit={canTroubleshoot}
+                  onIncidentChanged={onIncidentChanged}
+                  onToast={onToast}
+                />
+              )}
+
+              {activeTab === 'resolution' && (
+                <IncidentResolutionPanel
+                  incident={incident}
+                  canEdit={canTroubleshoot}
+                  isStaff={isStaff}
+                  onIncidentChanged={onIncidentChanged}
+                  onToast={onToast}
+                />
+              )}
+
+              {activeTab === 'audit' && (
                 <div className="audit-list">
                   {incident.auditLogs?.length === 0 ? (
                     <p style={{ fontSize: '13px', color: 'var(--color-slate-500)' }}>

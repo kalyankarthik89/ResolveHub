@@ -53,6 +53,12 @@ export function createDatabase(dbPath = env.dbPath) {
   ensureColumn(db, 'users', 'is_demo', 'INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))');
   ensureColumn(db, 'incidents', 'is_demo', 'INTEGER NOT NULL DEFAULT 0 CHECK (is_demo IN (0, 1))');
   ensureColumn(db, 'incidents', 'archived_at', 'TEXT');
+  ensureColumn(db, 'incidents', 'is_simulated', 'INTEGER NOT NULL DEFAULT 0 CHECK (is_simulated IN (0, 1))');
+  ensureColumn(db, 'incidents', 'm365_platform', 'TEXT');
+  ensureColumn(db, 'incidents', 'scenario_ref', 'TEXT');
+
+  db.exec('CREATE INDEX IF NOT EXISTS idx_incidents_m365_platform ON incidents(m365_platform)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_incidents_is_simulated ON incidents(is_simulated)');
 
   return db;
 }

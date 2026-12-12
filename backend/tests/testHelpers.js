@@ -1,14 +1,21 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createDatabase } from '../src/db/index.js';
-import { seedDemoData, seedKnowledgeBase } from '../src/db/seed.js';
+import { seedDemoData, seedKnowledgeBase, seedM365Scenarios } from '../src/db/seed.js';
 
 export const TEST_DEMO_PASSWORD = 'TestSuite#Password2026';
 
-export async function createSeededTestEnv({ loginRateLimitOptions } = {}) {
-  const db = createDatabase(':memory:');
+export async function createSeededTestEnv({
+  loginRateLimitOptions,
+  includeSimulatedScenarios = false,
+  dbPath = ':memory:',
+} = {}) {
+  const db = createDatabase(dbPath);
   await seedDemoData(db, { demoPassword: TEST_DEMO_PASSWORD });
   seedKnowledgeBase(db);
+  if (includeSimulatedScenarios) {
+    seedM365Scenarios(db);
+  }
   const app = createApp({ db, loginRateLimitOptions });
   return { db, app };
 }

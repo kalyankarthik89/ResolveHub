@@ -168,6 +168,8 @@ export function createNewIncident(db, actor, rawBody) {
       requesterId: actor.id,
       assigneeId: assignee ? assignee.id : null,
       isDemo: 0,
+      isSimulated: 0,
+      m365Platform: payload.m365Platform,
       slaDueAt,
       createdAt: timestamp,
       updatedAt: timestamp,
@@ -289,7 +291,7 @@ export function updateExistingIncident(db, actor, rawId, rawBody) {
       }
     }
 
-    for (const field of ['title', 'description', 'category', 'impact', 'urgency']) {
+    for (const field of ['title', 'description', 'category', 'impact', 'urgency', 'm365Platform']) {
       if (payload[field] !== undefined && payload[field] !== existing[field]) {
         updates[field] = payload[field];
         auditEntries.push({

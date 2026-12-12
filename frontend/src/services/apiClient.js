@@ -219,3 +219,91 @@ export async function fetchKbArticles(params = {}, signal) {
 export async function fetchKbArticleById(idOrCode, signal) {
   return apiRequest(`/api/kb/articles/${encodeURIComponent(idOrCode)}`, { signal });
 }
+
+export async function fetchKbRecommendations(params = {}, signal) {
+  return apiRequest(`/api/kb/recommendations${buildQuerySuffix(params)}`, { signal });
+}
+
+export async function fetchIncidentKbLinks(incidentId, signal) {
+  return apiRequest(`/api/incidents/${incidentId}/kb-links`, { signal });
+}
+
+export async function linkKbArticleToIncident(incidentId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/kb-links`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function unlinkKbArticleFromIncident(incidentId, articleIdOrCode) {
+  return apiRequest(
+    `/api/incidents/${incidentId}/kb-links/${encodeURIComponent(articleIdOrCode)}`,
+    { method: 'DELETE' }
+  );
+}
+
+export async function fetchIncidentTriage(incidentId, signal) {
+  return apiRequest(`/api/incidents/${incidentId}/triage`, { signal });
+}
+
+export async function saveIncidentTriage(incidentId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/triage`, {
+    method: 'PUT',
+    body: payload,
+  });
+}
+
+export async function fetchIncidentDiagnostics(incidentId, signal) {
+  return apiRequest(`/api/incidents/${incidentId}/diagnostics`, { signal });
+}
+
+export async function startIncidentDiagnostic(incidentId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/diagnostics`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function updateDiagnosticSession(incidentId, sessionId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/diagnostics/${sessionId}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export async function updateDiagnosticStep(incidentId, sessionId, stepId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/diagnostics/${sessionId}/steps/${stepId}`, {
+    method: 'PATCH',
+    body: payload,
+  });
+}
+
+export async function fetchIncidentEscalations(incidentId, signal) {
+  return apiRequest(`/api/incidents/${incidentId}/escalations`, { signal });
+}
+
+export async function createIncidentEscalation(incidentId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/escalations`, {
+    method: 'POST',
+    body: payload,
+  });
+}
+
+export async function fetchIncidentResolution(incidentId, signal) {
+  return apiRequest(`/api/incidents/${incidentId}/resolution`, { signal });
+}
+
+export async function saveIncidentResolution(incidentId, payload) {
+  return apiRequest(`/api/incidents/${incidentId}/resolution`, {
+    method: 'PUT',
+    body: payload,
+  });
+}
+
+export async function fetchM365Scenarios(signal) {
+  return apiRequest('/api/m365/scenarios', { signal });
+}
+
+export async function fetchM365SupportAnalytics(params = {}, signal) {
+  return apiRequest(`/api/analytics/m365-support${buildQuerySuffix(params)}`, { signal });
+}

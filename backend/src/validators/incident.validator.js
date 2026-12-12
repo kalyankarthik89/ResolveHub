@@ -7,6 +7,7 @@ import {
   PRIORITY_MATRIX,
   SORT_COLUMN_MAP,
 } from '../constants/incident.constants.js';
+import { KB_PLATFORMS } from '../constants/kb.constants.js';
 import { badRequest } from '../errors/AppError.js';
 
 export function parsePositiveInt(rawValue, fieldName) {
@@ -63,6 +64,9 @@ export function validateListIncidentsQuery(query = {}) {
   const category = query.category
     ? validateEnum(query.category, INCIDENT_CATEGORIES, 'category')
     : undefined;
+  const m365Platform = query.m365Platform
+    ? validateEnum(query.m365Platform, KB_PLATFORMS, 'm365Platform')
+    : undefined;
 
   let assigneeId;
   if (query.assigneeId !== undefined && query.assigneeId !== '') {
@@ -109,6 +113,7 @@ export function validateListIncidentsQuery(query = {}) {
     status,
     priority,
     category,
+    m365Platform,
     assigneeId,
     sortBy,
     sortOrder: rawOrder,
@@ -154,6 +159,11 @@ export function validateCreateIncidentPayload(body) {
     assigneeId = parsePositiveInt(body.assigneeId, 'assigneeId');
   }
 
+  let m365Platform = null;
+  if (body.m365Platform !== undefined && body.m365Platform !== null && body.m365Platform !== '') {
+    m365Platform = validateEnum(body.m365Platform, KB_PLATFORMS, 'm365Platform');
+  }
+
   return {
     title,
     description,
@@ -163,6 +173,7 @@ export function validateCreateIncidentPayload(body) {
     priority,
     requesterId,
     assigneeId,
+    m365Platform,
   };
 }
 
@@ -175,6 +186,7 @@ const PATCH_ALLOWED_FIELDS = [
   'urgency',
   'status',
   'assigneeId',
+  'm365Platform',
 ];
 
 export function validateUpdateIncidentPayload(body) {
@@ -228,6 +240,14 @@ export function validateUpdateIncidentPayload(body) {
       parsed.assigneeId = null;
     } else {
       parsed.assigneeId = parsePositiveInt(body.assigneeId, 'assigneeId');
+    }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(body, 'm365Platform')) {
+    if (body.m365Platform === null || body.m365Platform === '') {
+      parsed.m365Platform = null;
+    } else {
+      parsed.m365Platform = validateEnum(body.m365Platform, KB_PLATFORMS, 'm365Platform');
     }
   }
 

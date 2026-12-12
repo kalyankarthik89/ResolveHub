@@ -4,6 +4,7 @@ import { SLA_HOURS_BY_PRIORITY } from '../constants/incident.constants.js';
 import { hashPassword } from '../security/crypto.js';
 import { closeDb, initDatabase } from './index.js';
 import { KB_ARTICLES } from './kbSeedData.js';
+import { M365_SIMULATED_SCENARIOS } from './m365ScenarioSeedData.js';
 
 const LEGACY_PASSWORD_PLACEHOLDER = 'PHASE3_AUTH_NOT_CONFIGURED';
 
@@ -823,6 +824,207 @@ export function seedKnowledgeBase(db) {
   return run();
 }
 
+/**
+ * Deterministically and idempotently seeds the 12 simulated Microsoft 365 support scenarios
+ * into `m365_scenarios` and creates corresponding simulated incidents (`SIM-1001`..`SIM-1012`)
+ * without overwriting existing user or simulated records.
+ */
+export function seedM365Scenarios(db) {
+  const run = db.transaction(() => {
+    const upsertScenario = db.prepare(`
+      INSERT INTO m365_scenarios (
+        scenario_code, platform, title, user_reported_problem, symptoms_json,
+        business_impact, urgency, suggested_priority, applicable_article_code,
+        initial_evidence_json, expected_investigation_path_json, expected_outcome,
+        required_permission_level, verification_criteria, is_simulated, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+      ON CONFLICT(scenario_code) DO UPDATE SET
+        platform = excluded.platform,
+        title = excluded.title,
+        user_reported_problem = excluded.user_reported_problem,
+        symptoms_json = excluded.symptoms_json,
+        business_impact = excluded.business_impact,
+        urgency = excluded.urgency,
+        suggested_priority = excluded.suggested_priority,
+        applicable_article_code = excluded.applicable_article_code,
+        initial_evidence_json = excluded.initial_evidence_json,
+        expected_investigation_path_json = excluded.expected_investigation_path_json,
+        expected_outcome = excluded.expected_outcome,
+        required_permission_level = excluded.required_permission_level,
+        verification_criteria = excluded.verification_criteria,
+        updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+    `);
+
+    const userByEmail = new Map(
+      db
+        .prepare('SELECT id, email FROM users')
+        .all()
+        .map((row) => [row.email.toLowerCase(), row.id])
+    );
+
+    const existingTicketNumbers = new Set(
+      db
+        .prepare('SELECT ticket_number AS ticketNumber FROM incidents')
+        .all()
+        .map((row) => row.ticketNumber)
+    );
+
+    const insertSimIncident = db.prepare(`
+      INSERT OR IGNORE INTO incidents (
+        ticket_number, title, description, category, priority, impact, urgency,
+        status, requester_id, assignee_id, is_demo, is_simulated, m365_platform, scenario_ref,
+        sla_due_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?, ?, ?, ?)
+    `);
+
+    const insertAudit = db.prepare(`
+      INSERT INTO incident_audit_logs (
+        incident_id, actor_id, action, field_name, old_value, new_value, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const insertTriage = db.prepare(`
+      INSERT OR IGNORE INTO incident_triage (
+        incident_id, affected_platform, affected_user_scope, affected_user_count,
+        business_impact, urgency, suggested_priority, priority_confirmed,
+        client_type, operating_system, error_message, web_app_works,
+        connectivity_available, reproducible, recent_changes, evidence_source,
+        diagnostic_notes, updated_by_user_id, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, 'simulated', ?, ?, ?, ?)
+    `);
+
+    let insertedSimulatedIncidents = 0;
+
+    for (const scn of M365_SIMULATED_SCENARIOS) {
+      upsertScenario.run(
+        scn.scenarioCode,
+        scn.platform,
+        scn.title,
+        scn.userReportedProblem,
+        JSON.stringify(scn.symptoms),
+        scn.businessImpact,
+        scn.urgency,
+        scn.suggestedPriority,
+        scn.applicableArticleCode,
+        JSON.stringify(scn.initialEvidence),
+        JSON.stringify(scn.expectedInvestigationPath),
+        scn.expectedOutcome,
+        scn.requiredPermissionLevel,
+        scn.verificationCriteria
+      );
+
+      if (!existingTicketNumbers.has(scn.ticketNumber)) {
+        const requesterId = userByEmail.get(scn.requesterEmail.toLowerCase());
+        if (!requesterId) continue;
+        const assigneeId = scn.assigneeEmail
+          ? userByEmail.get(scn.assigneeEmail.toLowerCase()) ?? null
+          : null;
+
+        const createdAt = hoursOffsetIso(BASE_SEED_DATE, scn.createdOffsetHours + 200);
+        const slaDueAt = hoursOffsetIso(
+          BASE_SEED_DATE,
+          scn.createdOffsetHours + 200 + SLA_HOURS_BY_PRIORITY[scn.suggestedPriority]
+        );
+
+        const description = `${scn.userReportedProblem}\n\n[Simulated Support Scenario: ${scn.scenarioCode}]`;
+        const result = insertSimIncident.run(
+          scn.ticketNumber,
+          scn.title,
+          description,
+          scn.category,
+          scn.suggestedPriority,
+          scn.businessImpact,
+          scn.urgency,
+          scn.status,
+          requesterId,
+          assigneeId,
+          scn.platform,
+          scn.scenarioCode,
+          slaDueAt,
+          createdAt,
+          createdAt
+        );
+
+        if (result.changes > 0) {
+          insertedSimulatedIncidents += 1;
+          const incidentId = result.lastInsertRowid;
+
+          insertAudit.run(incidentId, requesterId, 'created', null, null, scn.status, createdAt);
+          if (assigneeId) {
+            insertAudit.run(
+              incidentId,
+              assigneeId,
+              'assigned',
+              'assignee_id',
+              null,
+              String(assigneeId),
+              createdAt
+            );
+          }
+
+          const ev = scn.initialEvidence;
+          insertTriage.run(
+            incidentId,
+            scn.platform,
+            ev.affectedUserScope || 'single_user',
+            ev.affectedUserCount ?? 1,
+            scn.businessImpact,
+            scn.urgency,
+            scn.suggestedPriority,
+            ev.clientType || null,
+            ev.operatingSystem || null,
+            ev.errorMessage || null,
+            ev.webAppWorks || 'not_tested',
+            ev.connectivityAvailable || 'not_tested',
+            ev.reproducible || 'not_tested',
+            ev.recentChanges || null,
+            ev.diagnosticNotes || null,
+            assigneeId || requesterId,
+            createdAt,
+            createdAt
+          );
+        }
+      } else {
+        const existingSim = db
+          .prepare('SELECT id, requester_id AS requesterId, assignee_id AS assigneeId, created_at AS createdAt FROM incidents WHERE ticket_number = ? AND is_simulated = 1 AND scenario_ref = ?')
+          .get(scn.ticketNumber, scn.scenarioCode);
+        if (existingSim) {
+          const ev = scn.initialEvidence;
+          insertTriage.run(
+            existingSim.id,
+            scn.platform,
+            ev.affectedUserScope || 'single_user',
+            ev.affectedUserCount ?? 1,
+            scn.businessImpact,
+            scn.urgency,
+            scn.suggestedPriority,
+            ev.clientType || null,
+            ev.operatingSystem || null,
+            ev.errorMessage || null,
+            ev.webAppWorks || 'not_tested',
+            ev.connectivityAvailable || 'not_tested',
+            ev.reproducible || 'not_tested',
+            ev.recentChanges || null,
+            ev.diagnosticNotes || null,
+            existingSim.assigneeId || existingSim.requesterId,
+            existingSim.createdAt,
+            existingSim.createdAt
+          );
+        }
+      }
+    }
+
+    const totalScenarios = db.prepare('SELECT COUNT(*) AS total FROM m365_scenarios').get()?.total ?? 0;
+    return {
+      upsertedScenarios: M365_SIMULATED_SCENARIOS.length,
+      totalScenarios,
+      insertedSimulatedIncidents,
+    };
+  });
+
+  return run();
+}
+
 const isMainModule =
   process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 
@@ -831,7 +1033,12 @@ if (isMainModule) {
   const kbSummary = seedKnowledgeBase(db);
   seedDemoData(db)
     .then((summary) => {
-      console.log('ResolveHub demo seed completed:', { ...summary, ...kbSummary });
+      const scenarioSummary = seedM365Scenarios(db);
+      console.log('ResolveHub demo seed completed:', {
+        ...summary,
+        ...kbSummary,
+        ...scenarioSummary,
+      });
       closeDb();
     })
     .catch((err) => {

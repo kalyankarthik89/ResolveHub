@@ -29,7 +29,7 @@ Full-Stack Engineering • Secure Workflows • Operational Analytics
 
 | REST API Endpoints | Documented Passing Tests | User Roles | Database Tables |
 | :---: | :---: | :---: | :---: |
-| **21** | **39** | **3** | **5** |
+| **39** | **49** | **3** | **13** |
 
 [Overview](#overview) •
 [Features](#key-engineering-features) •
@@ -63,6 +63,14 @@ ResolveHub demonstrates how frontend interfaces, backend services, database pers
 > **Portfolio Project Notice:** ResolveHub is an AI-assisted software engineering portfolio prototype developed using synthetic demonstration data. Google Antigravity assisted with architecture, implementation, testing, and documentation. The project is not affiliated with, endorsed by, or deployed for a real enterprise customer. Automated test results and known limitations are documented in this repository.
 
 ---
+
+## Microsoft 365 Collaboration Support Lab
+
+The local demo includes 12 simulated incidents and 16 documentation-based runbooks for Teams, SharePoint, OneDrive, Outlook and Microsoft 365 identity support. All evidence, escalation handoffs and verification outcomes are local training records.
+
+For an interview walkthrough, sign in as Devon Brooks or an administrator and search Incidents for **SIM-1001**. Compare the desktop sign-in loop with the working web client in **Triage**. Under **Runbooks & Checklist**, link **KB-M365-001**, start its checklist and record a finding. Use **Escalation** to document the simulated L2 handoff. Under **Resolution**, record the repeat sign-in check and user confirmation. The staff dashboard summarizes runbook usage, completed steps and escalated incidents for the selected date range.
+
+[Phase 2 recovery, verification and limitations](M365_PHASE2_REPORT.md)
 
 ## Problem Statement
 
@@ -295,7 +303,7 @@ The seed process:
 - Enables Write-Ahead Logging (WAL).
 - Enables foreign-key constraints.
 - Creates eight demonstration users.
-- Creates 30 synthetic incidents.
+- Creates 30 service-desk demo incidents and 12 simulated M365 incidents (SIM-1001 through SIM-1012).
 - Preserves existing passwords and user-created tickets when rerun.
 
 The demonstration incidents use ticket numbers `INC-1001` through `INC-1030`.
@@ -413,7 +421,7 @@ For detailed architecture documentation, see:
 
 ## Database Design
 
-The application uses five relational database tables.
+The schema has 13 tables. The five service-desk tables below are joined by the runbook catalog, incident links, triage, diagnostic sessions and steps, escalation handoffs, resolutions and scenario catalog.
 
 | Table | Purpose |
 | :--- | :--- |
@@ -560,7 +568,7 @@ Permissions are enforced by the backend, not solely by hiding frontend interface
 
 ## REST API Reference
 
-ResolveHub documents **21 REST API endpoints** across five functional groups.
+ResolveHub exposes **39 method/path endpoints**. The tables below describe the original service-desk API. The lab adds article lookup and recommendations, incident troubleshooting records, a staff scenario catalog and support analytics.
 
 ### Health
 
@@ -720,23 +728,11 @@ Database-driven workload reporting for authorized operational users.
 
 ## Automated Testing Summary
 
-<div align="center">
-
-![Backend Testing](https://img.shields.io/badge/Backend-28%2F28_Reported_Passed-2EA44F?style=for-the-badge)
-![Frontend Testing](https://img.shields.io/badge/Frontend-11%2F11_Reported_Passed-2EA44F?style=for-the-badge)
-![Total Tests](https://img.shields.io/badge/Total-39_Reported_Passed-0EA5E9?style=for-the-badge)
-
-</div>
-
-### Documented Test Results
-
-| Test Category | Test Files | Reported Passing Tests |
-| :--- | :---: | :---: |
-| Backend | 4 | 28 |
-| Frontend | 3 | 11 |
-| Total | 7 | 39 |
-
-These results represent the documented project verification run. Refer to the GitHub Actions workflow and QA report for test evidence and rerun the tests to verify the current code.
+| Test category | Files | Passing tests |
+| :--- | ---: | ---: |
+| Backend | 6 | 35 |
+| Frontend | 4 | 14 |
+| Total | 10 | 49 |
 
 ### Backend Testing
 
@@ -748,6 +744,8 @@ Test files:
 - `incidents.test.js`
 - `auth.test.js`
 - `analytics.test.js`
+- `kb.test.js`
+- `m365Lab.test.js`
 
 The test suites cover application health, incident management, authentication, and analytics behavior.
 
@@ -760,6 +758,7 @@ Test files:
 - `App.test.jsx`
 - `IncidentsPage.test.jsx`
 - `DashboardAndAnalytics.test.jsx`
+- `KnowledgeBasePage.test.jsx`
 
 ### Run All Tests
 

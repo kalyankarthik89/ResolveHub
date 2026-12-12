@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 import {
   ALLOWED_STATUS_TRANSITIONS,
   CATEGORY_OPTIONS,
@@ -8,7 +8,10 @@ import {
   STATUS_OPTIONS,
   URGENCY_OPTIONS,
 } from '../../constants/incidentOptions';
+import { KB_PLATFORMS, calculateSuggestedPriority } from '../../constants/kbOptions';
 import { useDialogAccessibility } from '../../hooks/useDialogAccessibility';
+import { fetchKbRecommendations } from '../../services/apiClient';
+import { StatusBadge } from '../ui/StatusBadge';
 
 export function IncidentFormModal({
   mode,
@@ -28,6 +31,7 @@ export function IncidentFormModal({
     title: '',
     description: '',
     category: 'network',
+    m365Platform: '',
     priority: 'medium',
     impact: 'individual',
     urgency: 'medium',
@@ -35,6 +39,12 @@ export function IncidentFormModal({
     assigneeId: '',
   });
   const [validationErrors, setValidationErrors] = useState({});
+  const [suggestions, setSuggestions] = useState({
+    loaded: false,
+    loading: false,
+    error: '',
+    items: [],
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -44,6 +54,7 @@ export function IncidentFormModal({
         title: incident.title || '',
         description: incident.description || '',
         category: incident.category || 'network',
+        m365Platform: incident.m365Platform || '',
         priority: incident.priority || 'medium',
         impact: incident.impact || 'individual',
         urgency: incident.urgency || 'medium',
@@ -55,6 +66,7 @@ export function IncidentFormModal({
         title: '',
         description: '',
         category: 'network',
+        m365Platform: '',
         priority: 'medium',
         impact: 'individual',
         urgency: 'medium',
@@ -63,6 +75,7 @@ export function IncidentFormModal({
       });
     }
     setValidationErrors({});
+    setSuggestions({ loaded: false, loading: false, error: '', items: [] });
   }, [isOpen, isEdit, incident]);
 
   const dialogRef = useDialogAccessibility(isOpen, onClose);
@@ -108,6 +121,7 @@ export function IncidentFormModal({
       title: trimmedTitle,
       description: trimmedDesc,
       category: formData.category,
+      m365Platform: formData.m365Platform || null,
       priority: formData.priority,
       impact: formData.impact,
       urgency: formData.urgency,
@@ -123,6 +137,33 @@ export function IncidentFormModal({
 
     onSubmit(payload);
   }
+
+  async function handleSuggestRunbooks() {
+    setSuggestions({ loaded: false, loading: true, error: '', items: [] });
+    try {
+      const res = await fetchKbRecommendations({
+        title: formData.title.trim(),
+        description: formData.description.trim(),
+        category: formData.category,
+        platform: formData.m365Platform || undefined,
+      });
+      setSuggestions({
+        loaded: true,
+        loading: false,
+        error: '',
+        items: res.data || [],
+      });
+    } catch (err) {
+      setSuggestions({
+        loaded: true,
+        loading: false,
+        error: err.message || 'Unable to fetch runbook suggestions.',
+        items: [],
+      });
+    }
+  }
+
+  const matrixSuggestedPriority = calculateSuggestedPriority(formData.impact, formData.urgency);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -216,8 +257,27 @@ export function IncidentFormModal({
               </div>
 
               <div className="form-field">
+                <label htmlFor="incident-m365-platform" className="form-field__label">
+                  Microsoft 365 Platform (Optional)
+                </label>
+                <select
+                  id="incident-m365-platform"
+                  className="form-control"
+                  value={formData.m365Platform}
+                  onChange={(event) => handleChange('m365Platform', event.target.value)}
+                >
+                  <option value="">None / General IT</option>
+                  {KB_PLATFORMS.map((platform) => (
+                    <option key={platform} value={platform}>
+                      {platform}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-field">
                 <label htmlFor="incident-priority" className="form-field__label">
-                  Priority
+                  Priority (Matrix suggests: {matrixSuggestedPriority.toUpperCase()})
                 </label>
                 <select
                   id="incident-priority"
@@ -309,6 +369,53 @@ export function IncidentFormModal({
                       </option>
                     ))}
                   </select>
+                </div>
+              )}
+            </div>
+
+            <div className="m365-section-card m365-section-card--subtle">
+              <div className="m365-section-header">
+                <span className="m365-section-title">
+                  <BookOpen size={14} aria-hidden="true" />
+                  Relevant M365 Runbook Suggestions
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={handleSuggestRunbooks}
+                  disabled={suggestions.loading}
+                >
+                  {suggestions.loading ? 'Checking...' : 'Check Suggested Runbooks'}
+                </button>
+              </div>
+
+              {suggestions.error && (
+                <div className="error-callout" role="alert">
+                  {suggestions.error}
+                </div>
+              )}
+
+              {suggestions.loaded && suggestions.items.length === 0 && !suggestions.error && (
+                <p style={{ fontSize: '12.5px', color: 'var(--color-slate-600)' }}>
+                  No Microsoft 365 runbooks matched these keywords or platform.
+                </p>
+              )}
+
+              {suggestions.items.length > 0 && (
+                <div className="page-stack" style={{ gap: '8px' }}>
+                  {suggestions.items.map((item) => (
+                    <div key={item.articleCode} className="m365-section-card">
+                      <div className="m365-section-header">
+                        <span style={{ fontWeight: 600, fontSize: '13px' }}>
+                          {item.articleCode} — {item.title}
+                        </span>
+                        <StatusBadge variant="info">{item.platform}</StatusBadge>
+                      </div>
+                      <div style={{ fontSize: '12px', color: 'var(--color-slate-600)' }}>
+                        {item.matchReasons.join(' · ')}
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

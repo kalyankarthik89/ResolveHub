@@ -1,7 +1,7 @@
 import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { closeDb, initDatabase } from './db/index.js';
-import { seedDemoData, seedKnowledgeBase } from './db/seed.js';
+import { seedDemoData, seedKnowledgeBase, seedM365Scenarios } from './db/seed.js';
 
 async function bootstrap() {
   const db = initDatabase();
@@ -9,8 +9,13 @@ async function bootstrap() {
 
   if (env.enableDemoSeed && env.demoSeedPassword) {
     const seedSummary = await seedDemoData(db);
-    if (seedSummary.insertedIncidents > 0 || seedSummary.upgradedUsers > 0) {
-      console.log('ResolveHub local demo seed sync:', seedSummary);
+    const scenarioSummary = seedM365Scenarios(db);
+    if (
+      seedSummary.insertedIncidents > 0 ||
+      seedSummary.upgradedUsers > 0 ||
+      scenarioSummary.insertedSimulatedIncidents > 0
+    ) {
+      console.log('ResolveHub local demo seed sync:', { ...seedSummary, ...scenarioSummary });
     }
   }
 
