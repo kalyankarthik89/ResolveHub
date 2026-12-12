@@ -60,3 +60,23 @@ This roadmap tracks the phased delivery of **ResolveHub — IT Service Desk & In
 - [x] Add GitHub Actions CI workflow (`.github/workflows/ci.yml`) and verify CI commands locally
 - [x] Capture 8 desktop and mobile portfolio screenshots in `docs/screenshots/`
 - [x] Finalize `README.md`, `QA_REPORT.md`, `ARCHITECTURE.md`, and `ROADMAP.md`
+
+---
+
+## Microsoft 365 Collaboration Support Lab — Phase 1: Knowledge Base & Support Fundamentals (Completed)
+- [x] Verify baseline tests (39/39), production build, and local database seeding on `feature/m365-support-lab`
+- [x] Research and verify official Microsoft Learn and Microsoft Support troubleshooting URLs
+- [x] Add backward-compatible SQLite `kb_articles` schema (`backend/src/db/schema.sql`) and idempotent `seedKnowledgeBase` upsert (`backend/src/db/seed.js`)
+- [x] Author 16 original Microsoft 365 troubleshooting runbooks (`KB-M365-001` through `KB-M365-016`) across Teams, SharePoint, Outlook, OneDrive, and Microsoft 365 / Entra ID
+- [x] Implement authenticated read-only endpoints `GET /api/kb/articles` and `GET /api/kb/articles/:id` with search, platform/support-level filters, pagination, facets, and requester internal-procedure redaction
+- [x] Build Knowledge Base sidebar navigation and responsive React UI (`/knowledge-base` and `/knowledge-base/:articleId`) with interactive diagnostic checklists
+- [x] Create beginner-friendly `docs/M365_FUNDAMENTALS.md` and hands-on `docs/M365_PRACTICE_CHECKLIST.md`
+- [x] Expand backend and frontend automated test suites and capture desktop/mobile Knowledge Base screenshots in `docs/screenshots/`
+- [x] Update `ARCHITECTURE.md`, `ROADMAP.md`, and publish `M365_PHASE1_REPORT.md`
+
+---
+
+## Microsoft 365 Collaboration Support Lab — Phase 2 (Planned / Not Yet Implemented)
+- [ ] Guided interactive incident triage workflows linking Knowledge Base runbooks directly to ResolveHub incident creation/resolution
+- [ ] Simulated Microsoft 365 collaboration ticket scenarios and diagnostic intake templates
+- [ ] Runbook effectiveness metrics and escalation-readiness checklists inside the Incident Detail Drawer

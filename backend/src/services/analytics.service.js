@@ -9,6 +9,7 @@ import {
   querySummaryMetrics,
   queryTeamWorkload,
 } from '../repositories/analytics.repository.js';
+import { queryM365SupportAnalytics } from '../repositories/m365Analytics.repository.js';
 import { validateAnalyticsQuery } from '../validators/analytics.validator.js';
 
 function getUtcTimestamps(referenceDate = new Date()) {
@@ -66,6 +67,14 @@ export function getDashboardSummary(db, actor, rawQuery) {
     requesterId,
   });
 
+  const m365Support = isRequester
+    ? null
+    : queryM365SupportAnalytics(db, {
+        startAt: window.startAt,
+        endAt: window.endAt,
+        nowIso,
+      });
+
   return {
     scope: actor.role === 'admin' ? 'system' : actor.role === 'agent' ? 'operational' : 'personal',
     range: window.range,
@@ -76,6 +85,7 @@ export function getDashboardSummary(db, actor, rawQuery) {
     trends,
     attentionQueue,
     recentActivity,
+    m365Support,
   };
 }
 

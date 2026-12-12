@@ -112,7 +112,7 @@ export function DashboardPage() {
               ? 'Personal service desk overview showing only incidents submitted by your account.'
               : 'Live operational metrics computed directly from SQLite incident and SLA records.'}
             {metrics
-              ? ` Dataset: ${metrics.demoRecordCount} demo seed + ${metrics.liveRecordCount} live user records (demonstration environment).`
+              ? ` This date range includes ${metrics.totalActive} local incident records.`
               : ''}
           </p>
         </div>
@@ -163,6 +163,15 @@ export function DashboardPage() {
         </div>
       ) : metrics ? (
         <>
+          {data.m365Support && (
+            <section className="panel" aria-label="Microsoft 365 support lab">
+              <div className="panel-body">
+                <h3 className="panel-title">Microsoft 365 support lab</h3>
+                <p>{data.m365Support.scope.simulatedM365Incidents} simulated scenarios · {data.m365Support.scope.localLiveM365Incidents} other local M365 incidents</p>
+                <p>{data.m365Support.linkedRunbooks.totalLinks} linked runbooks · {data.m365Support.diagnostics.completedSteps} completed diagnostic steps · {data.m365Support.scope.escalatedIncidentsCount} escalated incidents</p>
+              </div>
+            </section>
+          )}
           <section className="grid-4" aria-label="Key Performance Indicators">
             <KpiCard
               label={isRequester ? 'My Active Incidents' : 'Total Active Incidents'}

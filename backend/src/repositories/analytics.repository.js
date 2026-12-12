@@ -335,7 +335,7 @@ export function queryRecentActivity(db, { requesterId, limit = 8 }) {
   if (isRequester) {
     conditions.push('i.requester_id = ?');
     params.push(requesterId);
-    conditions.push("NOT (l.action = 'commented' AND l.new_value = 'Internal work note added')");
+    conditions.push("NOT (l.action = 'commented' AND l.new_value = 'Internal work note added') AND l.action NOT IN ('kb_linked', 'kb_unlinked', 'triage_updated', 'diagnostic_started', 'diagnostic_updated', 'diagnostic_step_updated', 'escalated')");
   }
 
   const rows = db

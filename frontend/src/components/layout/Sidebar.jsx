@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import {
   BarChart3,
+  BookOpen,
   LayoutDashboard,
   Settings,
   ShieldCheck,
@@ -14,6 +15,7 @@ import './Sidebar.css';
 export const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: ['admin', 'agent', 'requester'] },
   { to: '/incidents', label: 'Incidents', icon: Ticket, roles: ['admin', 'agent', 'requester'] },
+  { to: '/knowledge-base', label: 'Knowledge Base', icon: BookOpen, roles: ['admin', 'agent', 'requester'] },
   { to: '/analytics', label: 'Analytics', icon: BarChart3, roles: ['admin', 'agent'] },
   { to: '/team', label: 'Team Directory', icon: Users, roles: ['admin', 'agent'] },
   { to: '/settings', label: 'Settings', icon: Settings, roles: ['admin', 'agent', 'requester'] },
@@ -80,7 +82,7 @@ export function Sidebar({ isOpen, onClose }) {
 
         <div className="sidebar__footer">
           <span>Enterprise ITSM</span>
-          <span className="sidebar__phase-pill">Phase 4</span>
+          <span className="sidebar__phase-pill">M365 Lab</span>
         </div>
       </aside>
     </>

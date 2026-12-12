@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { IncidentsPage } from './pages/IncidentsPage';
+import { KnowledgeBasePage } from './pages/KnowledgeBasePage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { TeamPage } from './pages/TeamPage';
@@ -54,6 +55,8 @@ export function AppRoutes() {
         >
           <Route index element={<DashboardPage />} />
           <Route path="incidents" element={<IncidentsPage />} />
+          <Route path="knowledge-base" element={<KnowledgeBasePage />} />
+          <Route path="knowledge-base/:articleId" element={<KnowledgeBasePage />} />
           <Route
             path="analytics"
             element={

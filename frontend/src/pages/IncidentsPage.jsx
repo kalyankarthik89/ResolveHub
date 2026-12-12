@@ -245,6 +245,18 @@ export function IncidentsPage() {
     }
   }
 
+  async function refreshDrawerIncident(incidentId) {
+    try {
+      const res = await fetchIncidentById(incidentId);
+      setDrawerState((prev) =>
+        prev.open && prev.incident?.id === incidentId ? { ...prev, incident: res.data } : prev
+      );
+      await loadIncidents();
+    } catch {
+      // Non-fatal background refresh
+    }
+  }
+
   async function handleAddComment(incidentId, payload) {
     setIsSubmittingComment(true);
     try {
@@ -291,8 +303,7 @@ export function IncidentsPage() {
       <div className="incidents-toolbar">
         <div className="incidents-toolbar__meta">
           <div className="prototype-note">
-            {roleBannerText} Seeded records are labeled <strong>Demo Seed</strong>; user-created
-            tickets are labeled <strong>Live Record</strong>.
+            {roleBannerText} Microsoft 365 practice tickets carry the <strong>Simulated Scenario</strong> label.
           </div>
         </div>
 
@@ -383,6 +394,7 @@ export function IncidentsPage() {
       <IncidentDetailDrawer
         incident={drawerState.incident}
         canEdit={canEditIncident(drawerState.incident)}
+        canTroubleshoot={isAdmin || (isAgent && drawerState.incident?.assigneeId === user.id)}
         canArchive={isAdmin}
         canPostInternal={canViewDirectory}
         isOpen={drawerState.open}
@@ -392,6 +404,8 @@ export function IncidentsPage() {
         onEdit={openEditModal}
         onArchive={setArchiveTarget}
         onAddComment={handleAddComment}
+        onIncidentChanged={refreshDrawerIncident}
+        onToast={showToast}
       />
 
       <ConfirmArchiveDialog

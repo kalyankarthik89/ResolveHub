@@ -20,6 +20,9 @@ function mapIncidentSummary(row) {
     assigneeId: row.assigneeId,
     assigneeName: row.assigneeName,
     isDemo: Boolean(row.isDemo),
+    isSimulated: Boolean(row.isSimulated),
+    m365Platform: row.m365Platform || null,
+    scenarioRef: row.scenarioRef || null,
     slaDueAt: row.slaDueAt,
     resolvedAt: row.resolvedAt,
     closedAt: row.closedAt,
@@ -39,6 +42,7 @@ export function listIncidents(
     status,
     priority,
     category,
+    m365Platform,
     assigneeId,
     requesterId,
     sortBy,
@@ -72,6 +76,11 @@ export function listIncidents(
   if (category) {
     conditions.push('i.category = ?');
     params.push(category);
+  }
+
+  if (m365Platform) {
+    conditions.push('i.m365_platform = ?');
+    params.push(m365Platform);
   }
 
   if (assigneeId === 'unassigned') {
@@ -122,6 +131,9 @@ export function listIncidents(
          i.assignee_id AS assigneeId,
          assignee.full_name AS assigneeName,
          i.is_demo AS isDemo,
+         i.is_simulated AS isSimulated,
+         i.m365_platform AS m365Platform,
+         i.scenario_ref AS scenarioRef,
          i.sla_due_at AS slaDueAt,
          i.resolved_at AS resolvedAt,
          i.closed_at AS closedAt,
@@ -171,6 +183,9 @@ export function findIncidentById(db, id, { includeArchived = false } = {}) {
          assignee.email AS assigneeEmail,
          assignee.department AS assigneeDepartment,
          i.is_demo AS isDemo,
+         i.is_simulated AS isSimulated,
+         i.m365_platform AS m365Platform,
+         i.scenario_ref AS scenarioRef,
          i.sla_due_at AS slaDueAt,
          i.resolved_at AS resolvedAt,
          i.closed_at AS closedAt,
@@ -215,6 +230,9 @@ export function findIncidentById(db, id, { includeArchived = false } = {}) {
         }
       : null,
     isDemo: Boolean(row.isDemo),
+    isSimulated: Boolean(row.isSimulated),
+    m365Platform: row.m365Platform || null,
+    scenarioRef: row.scenarioRef || null,
     slaDueAt: row.slaDueAt,
     resolvedAt: row.resolvedAt,
     closedAt: row.closedAt,
@@ -249,6 +267,9 @@ export function insertIncident(
     requesterId,
     assigneeId,
     isDemo = 0,
+    isSimulated = 0,
+    m365Platform = null,
+    scenarioRef = null,
     slaDueAt,
     createdAt,
     updatedAt,
@@ -258,8 +279,9 @@ export function insertIncident(
     .prepare(
       `INSERT INTO incidents (
          ticket_number, title, description, category, priority, impact, urgency,
-         status, requester_id, assignee_id, is_demo, sla_due_at, created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+         status, requester_id, assignee_id, is_demo, is_simulated, m365_platform, scenario_ref,
+         sla_due_at, created_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       ticketNumber,
@@ -273,6 +295,9 @@ export function insertIncident(
       requesterId,
       assigneeId ?? null,
       isDemo ? 1 : 0,
+      isSimulated ? 1 : 0,
+      m365Platform || null,
+      scenarioRef || null,
       slaDueAt,
       createdAt,
       updatedAt
@@ -290,6 +315,7 @@ const UPDATABLE_COLUMN_MAP = {
   urgency: 'urgency',
   status: 'status',
   assigneeId: 'assignee_id',
+  m365Platform: 'm365_platform',
   slaDueAt: 'sla_due_at',
   resolvedAt: 'resolved_at',
   closedAt: 'closed_at',
@@ -390,7 +416,7 @@ export function insertComment(db, { incidentId, authorId, body, isInternal, crea
 
 export function listAuditLogsByIncidentId(db, incidentId, { excludeInternal = false } = {}) {
   const internalFilter = excludeInternal
-    ? "AND NOT (l.action = 'commented' AND l.new_value = 'Internal work note added')"
+    ? "AND NOT (l.action = 'commented' AND l.new_value = 'Internal work note added') AND l.action NOT IN ('kb_linked', 'kb_unlinked', 'triage_updated', 'diagnostic_started', 'diagnostic_updated', 'diagnostic_step_updated', 'escalated')"
     : '';
   return db
     .prepare(

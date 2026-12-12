@@ -154,11 +154,22 @@ export function IncidentTable({
                     <span className="subject-cell__meta">
                       <span
                         className={`origin-tag ${
-                          incident.isDemo ? 'origin-tag--demo' : 'origin-tag--live'
+                          incident.isSimulated
+                            ? 'origin-tag--simulated'
+                            : incident.isDemo
+                            ? 'origin-tag--demo'
+                            : 'origin-tag--live'
                         }`}
                       >
-                        {incident.isDemo ? 'Demo Seed' : 'Live Record'}
+                        {incident.isSimulated
+                          ? 'Simulated Scenario'
+                          : incident.isDemo
+                          ? 'Demo Seed'
+                          : 'Local Record'}
                       </span>
+                      {incident.m365Platform && (
+                        <StatusBadge variant="info">{incident.m365Platform}</StatusBadge>
+                      )}
                       <span>Requester: {incident.requesterName}</span>
                     </span>
                   </td>
